@@ -1,14 +1,25 @@
 /**
  * Generador de grupos de nivelación (spec §5 y §23).
- * - Grupos de 4; si no cuadra, se completan con grupos de 3 (decisión del club).
+ * - Objetivo 4: grupos de 4, y de 3 para cuadrar. Objetivo 3: grupos de 3, y de 4 para cuadrar.
  * - Minimiza rivales repetidos respecto al historial de la temporada.
  * - Evita que una pareja caiga dos veces en un grupo de 3 (juega menos partidos).
  * - Reproducible: misma semilla + mismas entradas = mismos grupos.
  */
 
-export function groupSizes(n: number): { sizes: number[]; warning?: string } {
+export type GroupTarget = 3 | 4;
+
+/**
+ * Tamaños de grupo. Con objetivo 4 (por defecto): grupos de 4 y el resto de 3.
+ * Con objetivo 3: todos de 3 si se puede; si sobran 1 o 2 parejas, uno o dos grupos de 4 (nunca de 2).
+ */
+export function groupSizes(n: number, target: GroupTarget = 4): { sizes: number[]; warning?: string } {
   if (n < 3) return { sizes: n > 0 ? [n] : [], warning: `Solo hay ${n} pareja(s): no se puede formar un grupo` };
   if (n === 5) return { sizes: [5], warning: "Con 5 parejas no cuadran grupos de 3 y 4: se propone un único grupo de 5" };
+  if (target === 3) {
+    const fours = n % 3 === 0 ? 0 : n % 3 === 1 ? 1 : 2; // sobra 1 -> un grupo de 4; sobran 2 -> dos grupos de 4
+    const threes = (n - 4 * fours) / 3;
+    return { sizes: [...Array(threes).fill(3), ...Array(fours).fill(4)] };
+  }
   const threes = (4 - (n % 4)) % 4;
   const fours = (n - 3 * threes) / 4;
   return { sizes: [...Array(fours).fill(4), ...Array(threes).fill(3)] };
@@ -35,6 +46,8 @@ export interface GeneratorInput {
   /** Parejas que ya estuvieron en un grupo de 3 en una fase anterior. */
   hadSmallGroup: Set<string>;
   seed: number;
+  /** Tamaño de grupo preferido (por defecto 4). */
+  target?: GroupTarget;
   restarts?: number;
   /** Bloqueos manuales: parejas que deben ir juntas en el grupo indicado (índice). */
   locked?: Record<string, number>;
@@ -53,6 +66,7 @@ const REPEAT_COST = 1000;
 const SMALL_AGAIN_COST = 100;
 
 function evaluate(groups: string[][], input: GeneratorInput) {
+  const target = input.target ?? 4;
   let cost = 0;
   const repeats: GeneratorResult["repeatedRivals"] = [];
   const small: string[] = [];
@@ -63,7 +77,8 @@ function evaluate(groups: string[][], input: GeneratorInput) {
           cost += REPEAT_COST;
           repeats.push({ a: g[i], b: g[j], group: gi });
         }
-    if (g.length === 3)
+    // Solo tiene sentido penalizar el grupo de 3 repetido cuando lo normal son los grupos de 4.
+    if (target === 4 && g.length === 3)
       for (const p of g)
         if (input.hadSmallGroup.has(p)) {
           cost += SMALL_AGAIN_COST;
@@ -74,7 +89,7 @@ function evaluate(groups: string[][], input: GeneratorInput) {
 }
 
 export function generateGroups(input: GeneratorInput): GeneratorResult {
-  const { sizes, warning } = groupSizes(input.pairIds.length);
+  const { sizes, warning } = groupSizes(input.pairIds.length, input.target ?? 4);
   const rand = rng(input.seed);
   const restarts = input.restarts ?? 60;
   const locked = input.locked ?? {};
@@ -90,7 +105,7 @@ export function generateGroups(input: GeneratorInput): GeneratorResult {
       [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
     // Las parejas que ya pasaron por un grupo de 3 se colocan primero (en los grupos de 4).
-    shuffled.sort((x, y) => Number(input.hadSmallGroup.has(y)) - Number(input.hadSmallGroup.has(x)));
+    if ((input.target ?? 4) === 4) shuffled.sort((x, y) => Number(input.hadSmallGroup.has(y)) - Number(input.hadSmallGroup.has(x)));
     const groups: string[][] = sizes.map(() => []);
     for (const [p, gi] of Object.entries(locked)) groups[gi]?.push(p);
     let k = 0;

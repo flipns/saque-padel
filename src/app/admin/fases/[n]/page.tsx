@@ -54,13 +54,17 @@ export default async function FasePage({ params, searchParams }: { params: Promi
               <h2 style={{ fontSize: "1.1rem" }}>{phase.status === "DRAFT" ? "1. Genera los grupos" : "Grupos generados: revísalos"}</h2>
               <p className="muted" style={{ margin: ".3rem 0 0", maxWidth: "62ch" }}>
                 {phase.status === "DRAFT"
-                  ? "Reparte las parejas de cada categoría en grupos de 4 (y de 3 para cuadrar), evitando repetir rivales."
+                  ? "Reparte las parejas de cada categoría mezclándolas con rivales nuevos, evitando repetir enfrentamientos de fases anteriores. Por defecto en grupos de 3 (2 partidos por pareja); si sobran parejas, algún grupo de 4. También puedes elegir grupos de 4 (3 partidos por pareja)."
                   : "Si no te gusta el reparto, regéneralo entero o por categoría. También puedes mover parejas a mano. Cuando todo esté bien, publica."}
               </p>
             </div>
             <div className="actions">
-              <form action={generateAction}>
+              <form action={generateAction} className="mini-form" style={{ display: "flex", gap: ".5rem", flexWrap: "wrap", margin: 0 }}>
                 <input type="hidden" name="phase" value={n} />
+                <select name="size" aria-label="Tamaño de grupo" defaultValue="3" style={{ maxWidth: 190 }}>
+                  <option value="3">Grupos de 3 (nuevos rivales)</option>
+                  <option value="4">Grupos de 4</option>
+                </select>
                 <SubmitButton className={phase.status === "DRAFT" ? "btn btn-navy" : "btn btn-outline"} pendingText="Generando…"
                   confirm={phase.status === "GENERATED" ? "Esto rehace todos los grupos y descarta los cambios manuales. ¿Continuar?" : undefined}>
                   {phase.status === "DRAFT" ? "Generar grupos de todas las categorías" : "Regenerar todo"}
@@ -120,6 +124,7 @@ export default async function FasePage({ params, searchParams }: { params: Promi
               {isLeveling && editable && cg.length > 0 && (
                 <form action={generateAction}>
                   <input type="hidden" name="phase" value={n} /><input type="hidden" name="cat" value={c.id} />
+                  <select name="size" aria-label="Tamaño de grupo" defaultValue="3" style={{ maxWidth: 110 }}><option value="3">De 3</option><option value="4">De 4</option></select>
                   <SubmitButton className="btn btn-outline btn-sm" pendingText="Regenerando…">Regenerar esta categoría</SubmitButton>
                 </form>
               )}

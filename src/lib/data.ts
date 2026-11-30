@@ -345,9 +345,9 @@ export async function loadRanking(sb: SB, season: SeasonRow, cats: Cat[], divisi
 
 // ---------- Utilidades de texto ----------
 
-export function groupsText(n: number): string {
+export function groupsText(n: number, target: 3 | 4 = 4): string {
   if (n === 0) return "Sin parejas";
-  const { sizes } = groupSizes(n);
+  const { sizes } = groupSizes(n, target);
   if (n < 3) return "Faltan parejas para formar un grupo";
   const count = (k: number) => sizes.filter((x) => x === k).length;
   return [4, 3, 5].filter((k) => count(k) > 0).map((k) => `${count(k)} ${count(k) === 1 ? "grupo" : "grupos"} de ${k}`).join(" y ");

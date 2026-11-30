@@ -12,6 +12,30 @@ describe("tamaños de grupo", () => {
   });
 });
 
+describe("tamaños con objetivo 3", () => {
+  it("todos de 3 si cuadra; si sobran, grupos de 4 (nunca de 2)", () => {
+    expect(groupSizes(12, 3).sizes).toEqual([3, 3, 3, 3]);
+    expect(groupSizes(13, 3).sizes).toEqual([3, 3, 3, 4]);
+    expect(groupSizes(14, 3).sizes).toEqual([3, 3, 4, 4]);
+    expect(groupSizes(4, 3).sizes).toEqual([4]);
+    expect(groupSizes(8, 3).sizes).toEqual([4, 4]);
+    expect(groupSizes(5, 3).sizes).toEqual([5]);
+    for (let n = 6; n <= 40; n++) {
+      const { sizes } = groupSizes(n, 3);
+      expect(sizes.reduce((a, b) => a + b, 0)).toBe(n);
+      expect(Math.min(...sizes)).toBeGreaterThanOrEqual(3);
+    }
+  });
+  it("tras una fase de grupos de 4, la de 3 mueve a todas las parejas a rivales nuevos", () => {
+    const ids = Array.from({ length: 16 }, (_, i) => `p${String(i + 1).padStart(2, "0")}`);
+    const first = generateGroups({ pairIds: ids, history: new Set(), hadSmallGroup: new Set(), seed: 5, target: 4 });
+    const history = new Set(first.groups.flatMap((g) => roundRobin(g).map(([a, b]) => pairKey(a, b))));
+    const second = generateGroups({ pairIds: ids, history, hadSmallGroup: new Set(), seed: 6, target: 3, restarts: 300 });
+    expect(second.groups.map((g) => g.length).sort()).toEqual([3, 3, 3, 3, 4]);
+    expect(second.repeatedRivals).toHaveLength(0);
+  });
+});
+
 describe("rotación de rivales", () => {
   const ids = Array.from({ length: 16 }, (_, i) => `p${String(i + 1).padStart(2, "0")}`);
   it("tres fases de 16 parejas sin repetir rival", () => {

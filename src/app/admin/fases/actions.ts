@@ -35,6 +35,7 @@ export async function generateAction(form: FormData) {
     if (!editable(phase.status)) throw new Error("La fase ya está publicada. Vuelve a borrador para regenerar los grupos.");
     const cats = (await loadCats(sb, season.id)).filter((c) => !catId || c.id === catId);
     const pairs = (await loadPairs(sb, season.id)).filter((p) => p.status === "ACTIVE");
+    const target: 3 | 4 = str(form, "size") === "4" ? 4 : 3;
     const notes: string[] = [];
     let made = 0, lastSeed = 0;
     for (const cat of cats) {
@@ -42,17 +43,18 @@ export async function generateAction(form: FormData) {
       if (ids.length < 3) { notes.push(`${cat.label}: hacen falta al menos 3 parejas`); continue; }
       const { history, small } = await loadHistory(sb, season.id, phase.id, cat.id);
       lastSeed = Math.floor(Math.random() * 2_000_000_000);
-      const res = generateGroups({ pairIds: ids, history, hadSmallGroup: small, seed: lastSeed, restarts: 150 });
+      const res = generateGroups({ pairIds: ids, history, hadSmallGroup: small, seed: lastSeed, target, restarts: 300 });
       must(await sb.from("groups").delete().eq("phase_id", phase.id).eq("category_id", cat.id));
       const inserted = must(await sb.from("groups").insert(res.groups.map((_, i) => ({ phase_id: phase.id, category_id: cat.id, letter: groupLetter(i) }))).select("id, letter")) as any[];
       const idByLetter = new Map(inserted.map((g) => [g.letter as string, g.id as string]));
       must(await sb.from("group_pairs").insert(res.groups.flatMap((g, i) => g.map((pid) => ({ group_id: idByLetter.get(groupLetter(i)), phase_id: phase.id, pair_id: pid })))));
       if (res.repeatedRivals.length) notes.push(`${cat.label}: ${res.repeatedRivals.length} rivales repetidos (inevitable con tan pocas parejas)`);
+      if (res.warning) notes.push(`${cat.label}: ${res.warning}`);
       made++;
     }
     if (made === 0 && notes.length) throw new Error(notes.join(". "));
     must(await sb.from("phases").update({ status: "GENERATED", generator_seed: lastSeed }).eq("id", phase.id));
-    await audit(sb, user.email, "GROUPS_GENERATED", "phase", phase.id, { categories: made, seed: lastSeed });
+    await audit(sb, user.email, "GROUPS_GENERATED", "phase", phase.id, { categories: made, seed: lastSeed, target });
     return `Grupos generados en ${made} ${made === 1 ? "categoría" : "categorías"}.${notes.length ? " " + notes.join(". ") + "." : ""}`;
   });
 }

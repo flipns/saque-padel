@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 
 const ITEMS = [
   { href: "/mi-liga", label: "Inicio", exact: true },
+  { href: "/mi-liga/proximos", label: "Próximos partidos" },
   { href: "/mi-liga/liga", label: "Liga" },
   { href: "/mi-liga/ranking", label: "Ranking" },
   { href: "/mi-liga/disponibilidad", label: "Disponibilidad" },

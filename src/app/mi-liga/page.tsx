@@ -85,6 +85,11 @@ export default async function MiLiga({ searchParams }: { searchParams: Promise<{
         </div>
       )}
 
+      <div className="card" style={{ marginBottom: "1rem", display: "flex", justifyContent: "space-between", gap: "1rem", flexWrap: "wrap", alignItems: "center" }}>
+        <span>🎾 <b>¿Quién juega esta semana?</b> Mira los próximos partidos de la liga y pásate por el club.</span>
+        <Link className="btn btn-outline btn-sm" href="/mi-liga/proximos">Próximos partidos</Link>
+      </div>
+
       {unread > 0 && (
         <div className={s.alert} role="status">
           <span><b>Tienes {unread} {unread === 1 ? "aviso nuevo" : "avisos nuevos"}</b> sobre tus partidos.</span>

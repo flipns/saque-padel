@@ -78,7 +78,9 @@ El resto (resultado confirmado o impugnado, pista reservada, horarios rechazados
 ## Flujo de la nivelación (panel)
 
 1. **Parejas**: importar el CSV del Form (o añadir a mano) y revisar categorías.
-2. **Grupos → fase de noviembre**: *Generar grupos*, revisar, mover parejas si hace falta y *Publicar fase* (crea los partidos).
+2. **Grupos → fase de noviembre**: *Generar grupos*, revisar, mover parejas si hace falta y *Publicar fase* (crea los partidos). El selector de tamaño ofrece «Grupos de 3» (por defecto; si sobran parejas, uno o dos grupos de 4) o «Grupos de 4». El generador reparte para que cada pareja juegue contra rivales con los que no se ha enfrentado antes; lo que no pueda evitar, lo avisa en la categoría.
+   - Ojo: en grupo de 3 cada pareja juega 2 partidos en la fase (3 en un grupo de 4).
+3. **Próximos partidos (jugadores)**: pestaña «Próximos partidos» (`/mi-liga/proximos`) con los partidos programados por día, filtrable por categoría.
 3. **Partidos**: seguimiento, impugnaciones, WO y resultados.
 4. **Clasificación**: cupos de ascenso y descenso por categoría.
 5. Diciembre y enero: mismo flujo; el generador evita repetir rivales con el historial.
