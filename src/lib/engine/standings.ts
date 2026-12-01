@@ -65,11 +65,12 @@ export function computeRows(
   for (const m of matches) {
     const ra = rows.get(m.pairA);
     const rb = rows.get(m.pairB);
-    if (!ra || !rb) continue;
+    // Si el rival no está en la tabla (pareja dada de baja o fuera de la categoría), el partido sigue contando para la pareja que sí está.
+    if (!ra && !rb) continue;
     if (!counted.includes(m.status)) {
       if (m.status !== "CANCELLED") {
-        ra.pending++;
-        rb.pending++;
+        if (ra) ra.pending++;
+        if (rb) rb.pending++;
       }
       continue;
     }
@@ -78,18 +79,25 @@ export function computeRows(
     else if (m.status === "NOT_PLAYED") pts = { a: rules.matchPoints.notPlayed, b: rules.matchPoints.notPlayed };
     else if (m.winner) pts = phasePoints(m.sets, m.winner, rules);
     else pts = { a: 0, b: 0 }; // sin ganador (igualdad absoluta pendiente de la organización)
-    ra.points += pts.a;
-    rb.points += pts.b;
+    if (ra) ra.points += pts.a;
+    if (rb) rb.points += pts.b;
     // WO y no disputados no generan sets, juegos ni partidos jugados (no se inventan marcadores).
     if (m.status === "COMPLETED" || m.status === "RESULT_PENDING_CONFIRMATION") {
       const t = tally(m.sets);
-      ra.played++; rb.played++;
-      ra.setsFor += t.setsA; ra.setsAgainst += t.setsB;
-      rb.setsFor += t.setsB; rb.setsAgainst += t.setsA;
-      ra.gamesFor += t.gamesA; ra.gamesAgainst += t.gamesB;
-      rb.gamesFor += t.gamesB; rb.gamesAgainst += t.gamesA;
-      if (m.winner === "A") { ra.won++; rb.lost++; }
-      if (m.winner === "B") { rb.won++; ra.lost++; }
+      if (ra) {
+        ra.played++;
+        ra.setsFor += t.setsA; ra.setsAgainst += t.setsB;
+        ra.gamesFor += t.gamesA; ra.gamesAgainst += t.gamesB;
+        if (m.winner === "A") ra.won++;
+        if (m.winner === "B") ra.lost++;
+      }
+      if (rb) {
+        rb.played++;
+        rb.setsFor += t.setsB; rb.setsAgainst += t.setsA;
+        rb.gamesFor += t.gamesB; rb.gamesAgainst += t.gamesA;
+        if (m.winner === "B") rb.won++;
+        if (m.winner === "A") rb.lost++;
+      }
     }
   }
   for (const r of rows.values()) {

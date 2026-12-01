@@ -62,3 +62,16 @@ describe("zonas", () => {
     expect(zoneFor(23, 32, { up: 10, down: 10 })).toBe("DOWN");
   });
 });
+
+describe("rival fuera de la tabla", () => {
+  it("el partido cuenta para la pareja que sigue activa aunque el rival esté de baja", () => {
+    const ms: MatchRecord[] = [
+      { id: "1", pairA: "a", pairB: "b", status: "COMPLETED", sets: [{ a: 6, b: 2 }, { a: 6, b: 3 }], winner: "A" },
+      { id: "2", pairA: "x", pairB: "a", status: "COMPLETED", sets: [{ a: 1, b: 6 }, { a: 2, b: 6 }], winner: "B" },
+    ];
+    const rows = levelingStandings(["a", "b"], ms);
+    const a = rows.find((r) => r.pairId === "a")!;
+    expect(a.played).toBe(2);
+    expect(a.won).toBe(2);
+  });
+});
